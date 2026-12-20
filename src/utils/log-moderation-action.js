@@ -38,6 +38,7 @@ export async function logModerationAction({
     'Member softbanned': 'Softbanned',
     'Member softbanned (unban failed)': 'Softban failed to unban',
     'Member timed out': 'Timed out',
+    'Member muted': 'Muted',
     'Member warned': 'Warned',
     'Member warning removed': 'Removed warning from',
     'Messages cleared': 'Cleared messages for',
