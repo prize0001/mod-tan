@@ -2,9 +2,15 @@ import { EmbedBuilder } from 'discord.js';
 import { addAdDeletions, getAdDeletionStats } from '../store/ad-deletions.js';
 import { parseUserId } from '../utils/parse-user-id.js';
 import { hasStaffHubRole } from '../utils/command-role-access.js';
+import { getBumpStats } from '../store/bumps.js';
 
 const prefix = process.env.BOT_PREFIX ?? '=';
 const alternateBrandGuildId = '771235990664118272';
+const staffHubGuildId = '884251376157339718';
+const trackedStatsServers = [
+  { id: '852771975730298880', name: 'AYS Server' },
+  { id: '771235990664118272', name: 'AYC Server' },
+];
 
 export async function handleAdDeletionStatsMessage(message) {
   if (message.author.bot || !message.guild || !message.content.startsWith(prefix)) return;
@@ -44,6 +50,12 @@ export async function handleAdDeletionStatsMessage(message) {
     return;
   }
 
+  if (message.guildId === staffHubGuildId) {
+    const embed = await buildStaffHubStatsEmbed(userId);
+    await message.channel.send({ embeds: [embed], allowedMentions: { parse: [] } });
+    return;
+  }
+
   const stats = await getAdDeletionStats(message.guildId, userId);
   const trend = stats.trend > 0
     ? `▲ +${stats.trend}`
@@ -70,6 +82,57 @@ export async function handleAdDeletionStatsMessage(message) {
   await message.channel.send({ embeds: [embed] });
 }
 
+async function buildStaffHubStatsEmbed(userId) {
+  const serverStats = await Promise.all(trackedStatsServers.map(async (server) => {
+    const [adDeletions, bumps] = await Promise.all([
+      getAdDeletionStats(server.id, userId),
+      getBumpStats(userId, server.id),
+    ]);
+    return { server, adDeletions, bumps };
+  }));
+
+  const embed = new EmbedBuilder()
+    .setColor(0x269EC1)
+    .setTitle('AYS + AYC Staff Hub Stats')
+    .setDescription('**User:** <@' + userId + '>\nAd-deletion and bump totals are shown separately for each server.');
+
+  for (const { server, adDeletions, bumps } of serverStats) {
+    const adTrend = formatTrend(adDeletions, '— no change');
+    const bumpTrend = formatTrend(bumps, '→ 0');
+    const adRank = formatRank(adDeletions);
+    const bumpRank = formatRank(bumps);
+    const value = [
+      '**Ad Deletions**',
+      'This Week (' + formatWeek(adDeletions.weekKeys.thisWeek) + '): `' + adDeletions.thisWeek + '`',
+      'Last Week (' + formatWeek(adDeletions.weekKeys.lastWeek) + '): `' + adDeletions.lastWeek + '`',
+      'Trend: ' + adTrend,
+      'Weekly Rank: ' + adRank,
+      'This Month (' + adDeletions.weekKeys.month + '): `' + adDeletions.thisMonth + '`',
+      'All-Time: `' + adDeletions.allTime + '`',
+      '',
+      '**Bumps**',
+      'This Week (' + formatWeek(bumps.weekKeys.thisWeek) + '): `' + bumps.thisWeek + '`',
+      'Last Week (' + formatWeek(bumps.weekKeys.lastWeek) + '): `' + bumps.lastWeek + '`',
+      'Trend: ' + bumpTrend,
+      'Weekly Rank: ' + bumpRank,
+      'This Month (' + bumps.weekKeys.month + '): `' + bumps.thisMonth + '`',
+      'All-Time: `' + bumps.allTime + '`',
+    ].join('\n');
+    embed.addFields({ name: server.name, value, inline: false });
+  }
+
+  return embed;
+}
+
+function formatTrend(stats, noChangeText) {
+  if (stats.trend > 0) return '▲ +' + stats.trend;
+  if (stats.trend < 0) return '▼ ' + stats.trend;
+  return noChangeText;
+}
+
+function formatRank(stats) {
+  return stats.rank === null ? 'Unranked' : '#' + stats.rank + ' of ' + stats.participants;
+}
 function formatWeek(weekStart) {
   const start = new Date(`${weekStart}T00:00:00Z`);
   const end = new Date(start);
