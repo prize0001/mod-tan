@@ -70,6 +70,7 @@ export async function handleAdWarningModalSubmit(interaction) {
       targetMessage,
       moderatorId: interaction.user.id,
       reason,
+      archiveDeletion: true,
     });
     return interaction.deleteReply();
   } catch (error) {
