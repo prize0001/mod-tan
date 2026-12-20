@@ -56,6 +56,7 @@ export async function handleAdMessage(message) {
       targetMessage: advertisement,
       moderatorId: message.author.id,
       reason,
+      archiveDeletion: true,
     });
   } catch (error) {
     console.error('Could not issue advertisement warning:', error);
