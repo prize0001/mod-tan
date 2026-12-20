@@ -22,13 +22,34 @@ function getPeriodKeys(date = new Date()) {
 async function readData() {
   await mkdir(dirname(storePath), { recursive: true });
   try {
-    const data = JSON.parse(await readFile(storePath, 'utf8'));
-    if (!data || typeof data !== 'object' || Array.isArray(data)) {
+    const parsed = JSON.parse(await readFile(storePath, 'utf8'));
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
       throw new Error('Ad-deletion store must contain a JSON object.');
     }
-    return data;
+
+    const users = parsed.users && typeof parsed.users === 'object' && !Array.isArray(parsed.users)
+      ? parsed.users
+      : {};
+    const scopedUsers = {};
+    const legacyCombined = {
+      ...(parsed.legacyCombined && typeof parsed.legacyCombined === 'object' && !Array.isArray(parsed.legacyCombined)
+        ? parsed.legacyCombined
+        : {}),
+    };
+
+    for (const [userId, user] of Object.entries(users)) {
+      if (user?.servers && typeof user.servers === 'object' && !Array.isArray(user.servers)) {
+        scopedUsers[userId] = user;
+      } else if (user && typeof user === 'object' && !Array.isArray(user)) {
+        // Previous versions combined servers and did not store a guild ID.
+        // Preserve those totals without assigning them to any one server.
+        legacyCombined[userId] = user;
+      }
+    }
+
+    return { version: 2, users: scopedUsers, legacyCombined };
   } catch (error) {
-    if (error.code === 'ENOENT') return {};
+    if (error.code === 'ENOENT') return { version: 2, users: {}, legacyCombined: {} };
     throw error;
   }
 }
@@ -56,23 +77,26 @@ function serializeUpdate(callback) {
   return operation;
 }
 
-function getUser(data, userId) {
+function getUser(data, guildId, userId) {
   data.users ??= {};
-  data.users[userId] ??= { allTime: 0, weeks: {}, months: {} };
+  data.users[userId] ??= { servers: {} };
   const user = data.users[userId];
-  user.weeks ??= {};
-  user.months ??= {};
-  return user;
+  user.servers ??= {};
+  user.servers[guildId] ??= { allTime: 0, weeks: {}, months: {} };
+  const serverUser = user.servers[guildId];
+  serverUser.weeks ??= {};
+  serverUser.months ??= {};
+  return serverUser;
 }
 
-export function recordAdDeletion(moderatorId) {
-  return addAdDeletions(moderatorId, 1);
+export function recordAdDeletion(guildId, moderatorId) {
+  return addAdDeletions(guildId, moderatorId, 1);
 }
 
-export function addAdDeletions(moderatorId, count) {
+export function addAdDeletions(guildId, moderatorId, count) {
   return serializeUpdate((data) => {
     const periods = getPeriodKeys();
-    const user = getUser(data, moderatorId);
+    const user = getUser(data, guildId, moderatorId);
     user.allTime = (user.allTime ?? 0) + count;
     user.weeks[periods.thisWeek] = (user.weeks[periods.thisWeek] ?? 0) + count;
     user.months[periods.month] = (user.months[periods.month] ?? 0) + count;
@@ -91,14 +115,17 @@ export function addAdDeletions(moderatorId, count) {
   });
 }
 
-export async function getAdDeletionStats(userId) {
+export async function getAdDeletionStats(guildId, userId) {
   await writeQueue;
   const data = await readData();
   const periods = getPeriodKeys();
-  const user = data.users?.[userId];
+  const users = data.users ?? {};
+  const user = users[userId]?.servers?.[guildId];
   const thisWeek = user?.weeks?.[periods.thisWeek] ?? 0;
   const lastWeek = user?.weeks?.[periods.lastWeek] ?? 0;
-  const activeUsers = Object.values(data.users ?? {}).filter((entry) => (entry.weeks?.[periods.thisWeek] ?? 0) > 0);
+  const activeUsers = Object.values(users)
+    .map((entry) => entry.servers?.[guildId])
+    .filter((entry) => (entry?.weeks?.[periods.thisWeek] ?? 0) > 0);
   const rank = thisWeek > 0
     ? 1 + activeUsers.filter((entry) => (entry.weeks?.[periods.thisWeek] ?? 0) > thisWeek).length
     : null;
