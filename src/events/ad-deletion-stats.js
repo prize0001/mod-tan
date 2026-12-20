@@ -25,12 +25,12 @@ export async function handleAdDeletionStatsMessage(message) {
       return;
     }
 
-    const stats = await addAdDeletions(userId, count);
+    const stats = await addAdDeletions(message.guildId, userId, count);
     await message.channel.send({
       embeds: [new EmbedBuilder()
         .setColor(0x2D9C70)
         .setTitle('Ad-deletion stats updated')
-        .setDescription(`Added **${count}** to <@${userId}>. Their total is now **${stats.allTime}**, with **${stats.thisWeek}** this week.`)],
+        .setDescription(`Added **${count}** to <@${userId}> in this server. Their total is now **${stats.allTime}**, with **${stats.thisWeek}** this week.`)],
       allowedMentions: { parse: [] },
     });
     return;
@@ -44,7 +44,7 @@ export async function handleAdDeletionStatsMessage(message) {
     return;
   }
 
-  const stats = await getAdDeletionStats(userId);
+  const stats = await getAdDeletionStats(message.guildId, userId);
   const trend = stats.trend > 0
     ? `▲ +${stats.trend}`
     : stats.trend < 0
@@ -56,6 +56,7 @@ export async function handleAdDeletionStatsMessage(message) {
     .setTitle(`${message.guildId === alternateBrandGuildId ? 'AYC' : 'AYS'} Ad Deletion Stats`)
     .setDescription([
       `**User:** <@${userId}>`,
+      `**Server:** ${message.guild.name}`,
       '',
       `**This Week (${formatWeek(stats.weekKeys.thisWeek)}):** \`${stats.thisWeek}\``,
       `**Last Week (${formatWeek(stats.weekKeys.lastWeek)}):** \`${stats.lastWeek}\``,
