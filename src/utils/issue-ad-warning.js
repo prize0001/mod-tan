@@ -36,7 +36,7 @@ export async function issueAdWarning({ client, guild, targetMessage, moderatorId
 
   if (trackAdDeletion) {
     try {
-      await recordAdDeletion(moderatorId);
+      await recordAdDeletion(guild.id, moderatorId);
     } catch (error) {
       console.error(`Could not record ad deletion by moderator ${moderatorId}:`, error);
     }
