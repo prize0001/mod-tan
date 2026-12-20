@@ -27,7 +27,9 @@ async function writeCases(cases) {
 export function createModerationCase(details) {
   const operation = writeQueue.then(async () => {
     const cases = await readCases();
-    const caseId = cases.reduce((highest, entry) => Math.max(highest, entry.caseId), 0) + 1;
+    const caseId = cases
+      .filter((entry) => entry.guildId === details.guildId)
+      .reduce((highest, entry) => Math.max(highest, entry.caseId), 0) + 1;
     const record = { caseId, ...details, createdAt: new Date().toISOString() };
     cases.push(record);
     await writeCases(cases);
