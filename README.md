@@ -31,7 +31,7 @@ Guild commands usually update quickly and are visible only in the configured ser
 - In server `852771975730298880`, ad deletion (`=ad` or the Ad Warning action) and `=bump` require role `852778233275613235`. In server `771235990664118272`, they require role `771747709170352139`.
 - In server `852771975730298880`, `/stickyad create message channels duration` creates a sticky ad that posts after the next human message in each selected channel, then deletes and reposts it after each later human message. Durations accept values such as `1 week`, `4 months`, `30d`, or `12h` (up to 12 months). `/stickyad list` shows all active ads; `/stickyad remove id` stops an ad and deletes its latest posts. Only members with role `1115815957802258434` can create, list, or remove sticky ads.
 - `/autoad create`, `/autoad list`, and `/autoad remove` require role `1115815957802258434`.
-- `/help` shows available bot commands.
+- `=help` or `/help` lists the bot commands only for members with Staff Hub role `884251376274767891`.
 - `=ping` or `/ping` checks that the bot is responding.
 - `/autoad create description channels duration interval` posts an ad immediately, then repeats at the selected hourly interval such as `1h` or `6hr`, until its duration ends (for example `7d` or `30 days`). Use comma-separated `#channel` names or channel mentions. `/autoad list` shows each ad interval; `/autoad remove id` stops one and deletes its posts. Administrator permission is required. On expiry, the bot removes the ad messages and DMs user `749008764300165192` with the ended ad text.
 - `/kick user reason` removes a server member. `user` accepts a raw user ID or mention.
