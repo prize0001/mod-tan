@@ -41,12 +41,16 @@ const client = new Client({
   intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildMembers, GatewayIntentBits.GuildMessages, GatewayIntentBits.GuildModeration, GatewayIntentBits.MessageContent],
 });
 client.commands = new Collection();
+client.messageCommands = new Collection();
 
 const commandsDirectory = join(fileURLToPath(new URL('.', import.meta.url)), 'commands');
 const commandFiles = await readdir(commandsDirectory, { recursive: true });
 
 for (const file of commandFiles.filter((entry) => entry.endsWith('.js'))) {
   const command = (await import(pathToFileURL(join(commandsDirectory, file)))).default;
+  if (typeof command?.onMessage === 'function') {
+    client.messageCommands.set(file, command);
+  }
   if (command?.data && command?.execute) {
     client.commands.set(command.data.name, command);
   }
@@ -243,12 +247,11 @@ client.on(Events.MessageCreate, async (message) => {
     console.error(`Sticky message refresh failed in channel ${message.channelId}:`, error);
   }
 
-  for (const command of client.commands.values()) {
-    if (typeof command.onMessage !== 'function') continue;
+  for (const command of client.messageCommands.values()) {
     try {
       await command.onMessage(message);
     } catch (error) {
-      console.error(`Message hook failed for /${command.data.name}:`, error);
+      console.error(`Message hook failed for ${command.data?.name ?? 'prefix command'}:`, error);
     }
   }
 });
