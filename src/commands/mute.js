@@ -15,7 +15,7 @@ async function muteMember({ guild, client, moderator, targetId, durationMs, reas
   await logModerationAction({
     client,
     guild,
-    action: 'Member muted',
+    action: 'Member timed out',
     moderator,
     targetUser: target.user,
     targetId: target.id,
@@ -27,7 +27,7 @@ async function muteMember({ guild, client, moderator, targetId, durationMs, reas
 export default {
   data: new SlashCommandBuilder()
     .setName('mute')
-    .setDescription('Mute a member for a set time and assign the Muted role.')
+    .setDescription('Apply a Discord timeout to a member for a set time.')
     .setDefaultMemberPermissions(null)
     .addStringOption((option) => option.setName('user').setDescription('User ID or mention').setRequired(true))
     .addStringOption((option) => option.setName('duration').setDescription('For example 30m, 2d, 30 minutes, or 2 days').setRequired(true))
@@ -64,7 +64,7 @@ export default {
         reason,
       });
       return interaction.editReply({
-        embeds: [createResponseEmbed('Member muted', `${target.user.tag} was muted for ${formatMuteDuration(durationMs)}.`, 'success')],
+        embeds: [createResponseEmbed('Member timed out', `${target.user.tag} was timed out for ${formatMuteDuration(durationMs)}.`, 'success')],
       });
     } catch (error) {
       console.error(`Could not mute member ${targetId} in ${interaction.guildId}:`, error);
@@ -110,7 +110,7 @@ export default {
         reason,
       });
       await message.channel.send({
-        embeds: [createResponseEmbed('Member muted', `${target.user.tag} was muted for ${formatMuteDuration(durationMs)}.`, 'success')],
+        embeds: [createResponseEmbed('Member timed out', `${target.user.tag} was timed out for ${formatMuteDuration(durationMs)}.`, 'success')],
       });
     } catch (error) {
       console.error(`Prefix mute failed for ${targetId} in ${message.guildId}:`, error);
