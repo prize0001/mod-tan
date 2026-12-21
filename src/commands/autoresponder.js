@@ -22,6 +22,10 @@ function parseDelimitedTrigger(input) {
   return { trigger: match[1].trim(), remainder: match[2]?.trim() ?? '' };
 }
 
+function getAllowedUserMentions(content) {
+  return [...new Set([...content.matchAll(/<@!?(\\d{17,20})>/gu)].map((match) => match[1]))];
+}
+
 function renderListPages(responders) {
   const pages = [];
   let page = [];
@@ -143,7 +147,10 @@ export default {
       try {
         const responder = await findAutoResponder(message.guildId, message.content);
         if (responder) {
-          await message.channel.send({ content: responder.response, allowedMentions: { parse: [] } });
+          await message.channel.send({
+            content: responder.response,
+            allowedMentions: { parse: [], users: getAllowedUserMentions(responder.response) },
+          });
         }
       } catch (error) {
         console.error(`Could not process autoresponders in ${message.guildId}:`, error);
