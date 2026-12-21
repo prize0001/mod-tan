@@ -24,7 +24,9 @@ const commands = [];
 
 for (const file of commandFiles.filter((entry) => entry.endsWith('.js'))) {
   const command = (await import(pathToFileURL(join(commandsDirectory, file)))).default;
-  commands.push(command.data.toJSON());
+  if (typeof command?.data?.toJSON === 'function') {
+    commands.push(command.data.toJSON());
+  }
 }
 
 const rest = new REST({ version: '10' }).setToken(DISCORD_TOKEN);
