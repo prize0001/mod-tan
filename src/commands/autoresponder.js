@@ -23,7 +23,7 @@ function parseDelimitedTrigger(input) {
 }
 
 function getAllowedUserMentions(content) {
-  return [...new Set([...content.matchAll(/<@!?(\\d{17,20})>/gu)].map((match) => match[1]))];
+  return [...new Set([...content.matchAll(/<@!?(\d{17,20})>/gu)].map((match) => match[1]))];
 }
 
 function renderListPages(responders) {
