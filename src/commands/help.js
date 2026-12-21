@@ -56,7 +56,10 @@ function buildHelpEmbed() {
       },
       {
         name: 'Utilities',
-        value: '`=ping` or `/ping` checks the bot. `=help` or `/help` displays this list.',
+        value: [
+          '`=remind <duration> <message>` or `/remind` sets a personal reminder; I’ll DM you when it is due.',
+          '`=ping` or `/ping` checks the bot. `=help` or `/help` displays this list.',
+        ].join('\n'),
       },
     )
     .setFooter({ text: `Help requires Staff Hub role ${requiredStaffHubRoleId}.` });
