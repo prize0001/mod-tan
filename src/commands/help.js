@@ -20,7 +20,7 @@ function buildHelpEmbed() {
           '`=kick <user ID> <reason>` or `/kick user reason` kicks a member.',
           '`=warn <user ID> <reason>` or `/warn user reason` warns a member; prefix warns DM the reason.',
           '`=warns <user ID>` lists prefix warnings; `=warnremove <case ID>` removes one.',
-          '`=mute <user ID> <duration> [reason]` or `/mute user duration reason` mutes a member.',
+          '`=mute <user ID> <duration> [reason]` or `/mute user duration reason` applies a Discord timeout.',
           '`/timeout user minutes reason` times out a member; `/clear amount [user]` clears recent messages.',
         ].join('\n'),
       },
