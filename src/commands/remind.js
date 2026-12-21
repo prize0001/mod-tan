@@ -181,7 +181,7 @@ export default {
     if (!match) {
       if (/^remind(?:\s|$)/i.test(content)) {
         await message.channel.send({
-          embeds: [createResponseEmbed('Usage', `Use `${prefix}remind <duration> <message>`, for example `${prefix}remind 2h check the oven`.`, 'error')],
+          embeds: [createResponseEmbed('Usage', `Use ${prefix}remind <duration> <message>, for example ${prefix}remind 2h check the oven.`, 'error')],
         });
       }
       return;
