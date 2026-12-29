@@ -33,6 +33,9 @@
     footer { color: #7885a1; font-size: 12px; margin-top: 18px; }
     #error { color: #ffaaa6; margin: 12px 0 0; font-size: 13px; }
     #token { width: min(320px, 58vw); border: 1px solid #34415f; border-radius: 9px; color: #eef2ff; background: #10172a; padding: 9px 11px; font: inherit; }
+    .auth-controls { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .auth-controls a { border: 1px solid #5267a3; border-radius: 10px; color: #eef2ff; background: #263a70; padding: 10px 14px; font: inherit; font-size: 14px; text-decoration: none; }
+    .auth-controls a:hover { background: #324b8a; }
     @media (max-width: 760px) { .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .wide { grid-column: span 2; } main { padding: 28px 16px 42px; } header { align-items: flex-start; } }
     @media (max-width: 430px) { header { flex-direction: column; } .grid { gap: 10px; } .card { padding: 16px; } }
   </style>
@@ -41,7 +44,7 @@
   <main>
     <header>
       <div><div class="eyebrow">TAN MOD · CONTROL ROOM</div><h1>Bot overview</h1></div>
-      <div style="display:flex;gap:8px;align-items:center"><input id="token" type="password" autocomplete="off" placeholder="Dashboard token (if configured)" aria-label="Dashboard token"><button id="refresh" type="button">Refresh</button></div>
+      <div class="auth-controls"><input id="token" type="password" autocomplete="off" placeholder="Dashboard token (if configured)" aria-label="Dashboard token"><button id="refresh" type="button">Refresh</button></div>
     </header>
     <section class="grid" aria-live="polite">
       <article class="card"><div class="label">Connection</div><div class="value" id="connection">Loading…</div></article>
@@ -58,6 +61,7 @@
   </main>
   <script>
     const tokenInput = document.querySelector('#token');
+    const authControls = document.querySelector('.auth-controls');
     tokenInput.value = sessionStorage.getItem('tanDashboardToken') ?? '';
     tokenInput.addEventListener('change', () => sessionStorage.setItem('tanDashboardToken', tokenInput.value));
     const fmt = (seconds) => { const d = Math.floor(seconds / 86400); const h = Math.floor(seconds % 86400 / 3600); const m = Math.floor(seconds % 3600 / 60); return d ? `${d}d ${h}h` : h ? `${h}h ${m}m` : `${m}m`; };
@@ -65,8 +69,10 @@
       const error = document.querySelector('#error'); error.textContent = '';
       try {
         const response = await fetch('/api/status', { headers: tokenInput.value ? { authorization: `Bearer ${tokenInput.value}` } : {} });
-        if (!response.ok) throw new Error(response.status === 401 ? 'Enter the dashboard token to load status.' : `Dashboard returned HTTP ${response.status}.`);
+        if (!response.ok) throw new Error(response.status === 401 ? 'Sign in with an approved staff account to load the dashboard.' : `Dashboard returned HTTP ${response.status}.`);
         const status = await response.json();
+        const login = authControls.querySelector('#login'); if (login) login.hidden = true;
+        const logout = authControls.querySelector('#logout'); if (logout) logout.hidden = false;
         const connection = document.querySelector('#connection');
         connection.innerHTML = `<span class="pill ${status.connected ? '' : 'offline'}"><i class="dot"></i>${status.connected ? 'Online' : 'Offline'}</span>`;
         document.querySelector('#guild-count').textContent = status.guilds.length;
@@ -83,8 +89,16 @@
         for (const [key, label] of labels) { const row = document.createElement('div'); row.className = 'server'; const name = document.createElement('span'); name.textContent = label; const count = document.createElement('strong'); count.textContent = status.data[key] == null ? 'Unavailable' : status.data[key].toLocaleString(); row.append(name, count); data.append(row); }
         const commands = document.querySelector('#commands'); commands.replaceChildren();
         for (const command of status.commands) { const tag = document.createElement('span'); tag.className = 'tag'; tag.textContent = `/${command}`; commands.append(tag); }
-      } catch (caught) { error.textContent = caught.message; }
+      } catch (caught) {
+        error.textContent = caught.message;
+        const login = authControls.querySelector('#login'); if (login) login.hidden = false;
+        const logout = authControls.querySelector('#logout'); if (logout) logout.hidden = true;
+      }
     }
+    const authMessage = new URLSearchParams(location.search).get('auth');
+    if (authMessage === 'not-staff') document.querySelector('#error').textContent = 'Access denied: this Discord account needs the main staff role in the staff server.';
+    if (authMessage === 'failed') document.querySelector('#error').textContent = 'Discord sign-in failed. Please try again.';
+    if (authMessage === 'not-configured') document.querySelector('#error').textContent = 'Discord sign-in still needs to be configured by the dashboard owner.';
     document.querySelector('#refresh').addEventListener('click', refresh);
     refresh(); setInterval(refresh, 30000);
   </script>
