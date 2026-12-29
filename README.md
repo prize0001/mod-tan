@@ -2,6 +2,14 @@
 
 A JavaScript moderation bot using discord.js and guild-scoped slash commands. The bot can run in multiple servers; configure at least two server IDs below to publish commands to both.
 
+## Web dashboard
+
+TAN MOD includes a read-only operations dashboard for bot connection status, connected servers, loaded commands, uptime, latency, and stored activity counts. It uses Node's built-in HTTP server and adds no runtime dependencies.
+
+Locally, set `DASHBOARD_ENABLED=true` and open `http://127.0.0.1:8787`. On Bot-Hosting, the dashboard uses the deployment's `SERVER_PORT` and listens on `0.0.0.0`. Set `DASHBOARD_TOKEN` to a random value with at least 32 characters before exposing it. The dashboard API requires that token; enter it in the page.
+
+Attach `dashboard.tanstaff.xyz` in the deployment's **Domains** tab, then add the exact DNS record Bot-Hosting provides at Namecheap and verify the domain. Keep the dashboard read-only; it does not expose member records or moderation reasons and cannot perform moderation actions.
+
 ## Requirements
 
 - Node.js 20 or newer

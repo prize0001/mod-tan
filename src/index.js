@@ -22,6 +22,7 @@ import { handleAdWarnsMessage } from './events/ad-warns-command.js';
 import { startAutoAdScheduler } from './utils/auto-ad-scheduler.js';
 import { createResponseEmbed } from './utils/response-embed.js';
 import { logModerationAction } from './utils/log-moderation-action.js';
+import { startDashboard } from './dashboard/server.js';
 
 const requiredEnvironment = ['DISCORD_TOKEN'];
 const missingEnvironment = requiredEnvironment.filter((key) => !process.env[key]);
@@ -40,6 +41,7 @@ if (missingEnvironment.length > 0) {
 const client = new Client({
   intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildMembers, GatewayIntentBits.GuildMessages, GatewayIntentBits.GuildModeration, GatewayIntentBits.MessageContent],
 });
+startDashboard(client);
 client.commands = new Collection();
 client.messageCommands = new Collection();
 

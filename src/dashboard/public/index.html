@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>TAN MOD · Dashboard</title>
+  <style>
+    :root { font-family: Inter, ui-sans-serif, system-ui, sans-serif; color: #eef2ff; background: #0c1020; font-synthesis: none; }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; background: radial-gradient(ellipse at 20% -15%, #24345c 0, transparent 42%), #0c1020; }
+    main { max-width: 1120px; margin: 0 auto; padding: 42px 24px 60px; }
+    header { display: flex; align-items: center; justify-content: space-between; gap: 24px; margin-bottom: 36px; }
+    .eyebrow { color: #8da8ff; letter-spacing: .15em; font-size: 11px; font-weight: 750; text-transform: uppercase; }
+    h1 { font-size: clamp(26px, 5vw, 38px); letter-spacing: -.04em; margin: 7px 0 0; }
+    #refresh { border: 1px solid #34415f; border-radius: 10px; color: #eef2ff; background: #151d31; padding: 10px 14px; font: inherit; cursor: pointer; }
+    #refresh:hover { background: #202c47; }
+    .grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+    .card { border: 1px solid #222c43; background: linear-gradient(145deg, #151d30, #111727); border-radius: 15px; padding: 20px; min-height: 118px; }
+    .label { color: #97a2bd; font-size: 13px; }
+    .value { font-size: 27px; font-weight: 720; margin-top: 14px; letter-spacing: -.03em; }
+    .wide { grid-column: span 2; }
+    h2 { font-size: 16px; margin: 0 0 17px; color: #cbd5f4; }
+    .section { margin-top: 16px; }
+    .server, .command { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 11px 0; border-top: 1px solid #252e43; }
+    .server:first-of-type, .command:first-of-type { border-top: 0; }
+    .subtle { color: #91a0c1; font-size: 12px; }
+    .pill { display: inline-flex; align-items: center; gap: 7px; border-radius: 99px; padding: 7px 10px; background: #172a26; color: #8fe0bd; font-size: 12px; font-weight: 650; }
+    .pill.offline { background: #332021; color: #ffaaa6; }
+    .dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+    #commands { display: flex; flex-wrap: wrap; gap: 8px; }
+    .tag { color: #c6d2f2; background: #202b44; padding: 7px 10px; border-radius: 8px; font: 12px ui-monospace, SFMono-Regular, Consolas, monospace; }
+    footer { color: #7885a1; font-size: 12px; margin-top: 18px; }
+    #error { color: #ffaaa6; margin: 12px 0 0; font-size: 13px; }
+    #token { width: min(320px, 58vw); border: 1px solid #34415f; border-radius: 9px; color: #eef2ff; background: #10172a; padding: 9px 11px; font: inherit; }
+    @media (max-width: 760px) { .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .wide { grid-column: span 2; } main { padding: 28px 16px 42px; } header { align-items: flex-start; } }
+    @media (max-width: 430px) { header { flex-direction: column; } .grid { gap: 10px; } .card { padding: 16px; } }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <div><div class="eyebrow">TAN MOD · CONTROL ROOM</div><h1>Bot overview</h1></div>
+      <div style="display:flex;gap:8px;align-items:center"><input id="token" type="password" autocomplete="off" placeholder="Dashboard token (if configured)" aria-label="Dashboard token"><button id="refresh" type="button">Refresh</button></div>
+    </header>
+    <section class="grid" aria-live="polite">
+      <article class="card"><div class="label">Connection</div><div class="value" id="connection">Loading…</div></article>
+      <article class="card"><div class="label">Servers</div><div class="value" id="guild-count">—</div></article>
+      <article class="card"><div class="label">Commands</div><div class="value" id="command-count">—</div></article>
+      <article class="card"><div class="label">Gateway latency</div><div class="value" id="latency">—</div></article>
+      <article class="card wide"><h2>Servers</h2><div id="guilds" class="subtle">Waiting for bot status…</div></article>
+      <article class="card wide"><h2>Stored activity</h2><div id="data" class="subtle">Waiting for bot status…</div></article>
+      <article class="card wide"><h2>Loaded commands</h2><div id="commands"></div></article>
+      <article class="card wide"><h2>Process</h2><div class="server"><span>Uptime</span><strong id="uptime">—</strong></div><div class="server"><span>Bot account</span><strong id="bot-name">—</strong></div><div class="server"><span>Updated</span><strong id="updated" class="subtle">—</strong></div></article>
+    </section>
+    <p id="error" role="status"></p>
+    <footer>Read-only overview · refreshes every 30 seconds</footer>
+  </main>
+  <script>
+    const tokenInput = document.querySelector('#token');
+    tokenInput.value = sessionStorage.getItem('tanDashboardToken') ?? '';
+    tokenInput.addEventListener('change', () => sessionStorage.setItem('tanDashboardToken', tokenInput.value));
+    const fmt = (seconds) => { const d = Math.floor(seconds / 86400); const h = Math.floor(seconds % 86400 / 3600); const m = Math.floor(seconds % 3600 / 60); return d ? `${d}d ${h}h` : h ? `${h}h ${m}m` : `${m}m`; };
+    async function refresh() {
+      const error = document.querySelector('#error'); error.textContent = '';
+      try {
+        const response = await fetch('/api/status', { headers: tokenInput.value ? { authorization: `Bearer ${tokenInput.value}` } : {} });
+        if (!response.ok) throw new Error(response.status === 401 ? 'Enter the dashboard token to load status.' : `Dashboard returned HTTP ${response.status}.`);
+        const status = await response.json();
+        const connection = document.querySelector('#connection');
+        connection.innerHTML = `<span class="pill ${status.connected ? '' : 'offline'}"><i class="dot"></i>${status.connected ? 'Online' : 'Offline'}</span>`;
+        document.querySelector('#guild-count').textContent = status.guilds.length;
+        document.querySelector('#command-count').textContent = status.commandCount;
+        document.querySelector('#latency').textContent = status.latencyMs == null ? '—' : `${status.latencyMs} ms`;
+        document.querySelector('#uptime').textContent = fmt(status.uptimeSeconds);
+        document.querySelector('#bot-name').textContent = status.botName ?? 'Starting';
+        document.querySelector('#updated').textContent = new Date(status.checkedAt).toLocaleTimeString();
+        const guilds = document.querySelector('#guilds'); guilds.replaceChildren();
+        if (!status.guilds.length) guilds.textContent = 'No servers connected yet.';
+        for (const guild of status.guilds) { const row = document.createElement('div'); row.className = 'server'; const name = document.createElement('span'); name.textContent = guild.name; const count = document.createElement('span'); count.className = 'subtle'; count.textContent = `${guild.memberCount.toLocaleString()} members`; row.append(name, count); guilds.append(row); }
+        const labels = [['moderationCases','Moderation cases'],['adWarnings','Ad warnings'],['pendingReminders','Reminders'],['activeAutoAds','Active auto ads'],['bumpUsers','Bump users'],['adDeletionUsers','Ad stats users']];
+        const data = document.querySelector('#data'); data.replaceChildren();
+        for (const [key, label] of labels) { const row = document.createElement('div'); row.className = 'server'; const name = document.createElement('span'); name.textContent = label; const count = document.createElement('strong'); count.textContent = status.data[key] == null ? 'Unavailable' : status.data[key].toLocaleString(); row.append(name, count); data.append(row); }
+        const commands = document.querySelector('#commands'); commands.replaceChildren();
+        for (const command of status.commands) { const tag = document.createElement('span'); tag.className = 'tag'; tag.textContent = `/${command}`; commands.append(tag); }
+      } catch (caught) { error.textContent = caught.message; }
+    }
+    document.querySelector('#refresh').addEventListener('click', refresh);
+    refresh(); setInterval(refresh, 30000);
+  </script>
+</body>
+</html>
+
