@@ -5,6 +5,7 @@ import { randomBytes, timingSafeEqual } from 'node:crypto';
 import { join } from 'node:path';
 
 const pagePath = fileURLToPath(new URL('./public/index.html', import.meta.url));
+const landingPath = fileURLToPath(new URL('./public/landing.html', import.meta.url));
 const logoPath = fileURLToPath(new URL('./public/tan-mod-logo.png', import.meta.url));
 const loopbackHosts = new Set(['127.0.0.1', '::1', 'localhost']);
 const sessions = new Map();
@@ -158,7 +159,7 @@ export function startDashboard(client) {
         const id = randomBytes(32).toString('base64url');
         sessions.set(id, { user: { id: user.id, username: user.global_name || user.username, avatar: user.avatar }, accessToken: oauthToken.access_token, roleCheckedAt: Date.now(), expiresAt: Date.now() + sessionLifetimeMs });
         setSessionCookie(response, id);
-        return redirect(response, '/');
+        return redirect(response, '/dashboard');
       } catch (error) {
         console.error('Discord dashboard sign-in failed:', error.message);
         return redirect(response, '/?auth=failed');
@@ -200,21 +201,17 @@ export function startDashboard(client) {
       response.writeHead(200, { 'content-type': 'image/png', 'cache-control': 'public, max-age=86400', 'x-content-type-options': 'nosniff' });
       return response.end(await readFile(logoPath));
     }
-    if (pathname !== '/' && pathname !== '/index.html') {
-      response.writeHead(404, { 'content-type': 'text/plain; charset=utf-8' });
-      return response.end('Not found');
-    }
-    if (pathname === '/' && request.method === 'GET') {
-      const page = await readFile(pagePath, 'utf8');
-      const authUi = discordLoginEnabled
-        ? '<a id="login" href="/auth/login">Sign in with Discord</a><a id="logout" href="/auth/logout" hidden>Sign out</a>'
-        : '<span class="subtle">Discord staff sign-in is not configured yet.</span>';
-      const pageWithAuth = page.replace(/<div class="auth-controls">[\s\S]*?<\/div>/, `<div class="auth-controls">${authUi}<input id="token" type="password" autocomplete="off" placeholder="Dashboard token (if configured)" aria-label="Dashboard token" ${discordLoginEnabled ? 'hidden' : ''}><button id="refresh" type="button">Refresh</button></div>`);
+    if (pathname === '/' || pathname === '/index.html') {
       response.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' });
-      return response.end(pageWithAuth);
+      return response.end(await readFile(landingPath));
     }
-    response.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' });
-    response.end(await readFile(pagePath));
+    if (pathname === '/dashboard') {
+      if (discordLoginEnabled && !await getStaffSession(request, staffGuildId, staffRoleId)) return redirect(response, '/');
+      response.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' });
+      return response.end(await readFile(pagePath));
+    }
+    response.writeHead(404, { 'content-type': 'text/plain; charset=utf-8' });
+    return response.end('Not found');
   });
 
   server.listen(port, host, () => console.log(`Dashboard listening at http://${host}:${port}`));
