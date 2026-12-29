@@ -5,6 +5,7 @@ import { randomBytes, timingSafeEqual } from 'node:crypto';
 import { join } from 'node:path';
 
 const pagePath = fileURLToPath(new URL('./public/index.html', import.meta.url));
+const logoPath = fileURLToPath(new URL('./public/tan-mod-logo.png', import.meta.url));
 const loopbackHosts = new Set(['127.0.0.1', '::1', 'localhost']);
 const sessions = new Map();
 const oauthStates = new Map();
@@ -171,6 +172,11 @@ export function startDashboard(client) {
       return redirect(response, '/');
     }
 
+    if (pathname === '/api/auth') {
+      const session = discordLoginEnabled ? await getStaffSession(request, staffGuildId, staffRoleId) : null;
+      return sendJson(response, 200, { enabled: discordLoginEnabled, signedIn: Boolean(session), user: session?.user ?? null });
+    }
+
     if (pathname === '/api/status') {
       if (discordLoginEnabled) {
         const session = await getStaffSession(request, staffGuildId, staffRoleId);
@@ -190,6 +196,10 @@ export function startDashboard(client) {
       });
     }
 
+    if (pathname === '/tan-mod-logo.png') {
+      response.writeHead(200, { 'content-type': 'image/png', 'cache-control': 'public, max-age=86400', 'x-content-type-options': 'nosniff' });
+      return response.end(await readFile(logoPath));
+    }
     if (pathname !== '/' && pathname !== '/index.html') {
       response.writeHead(404, { 'content-type': 'text/plain; charset=utf-8' });
       return response.end('Not found');
